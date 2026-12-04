@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Espresso Oracle</title>
+<meta name="description" content="Press the button, watch a pen-drawn espresso machine pour, and read your cozy oracle written on the mug.">
+<meta name="theme-color" content="#fcfcfb">
+<meta property="og:title" content="The Espresso Oracle">
+<meta property="og:description" content="Pull a shot and read what the crema says.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 11h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM23 13h2a3 3 0 0 1 0 7h-2' fill='none' stroke='%23141414' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 4c-2 2 2 3 0 5M17 4c-2 2 2 3 0 5' fill='none' stroke='%23141414' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shadows+Into+Light&display=swap">
+<style>
+/* Layout: one centred column. Black pen drawing on white paper, machine above, mug under the spout, one button below. */
+:root {
+  --bg: #fcfcfb;
+  --ink: #141414;
+  --sub: #555555;
+  --font-hand: 'Shadows Into Light', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #131313; --ink: #ececec; --sub: #9a9a9a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #131313; --ink: #ececec; --sub: #9a9a9a; color-scheme: dark; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  padding-block: 28px 36px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main {
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+h1 {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 9vw, 3rem);
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+.sub { margin: 0; font-size: 1.3rem; color: var(--sub); }
+
+svg {
+  width: 100%; max-width: 400px; height: auto; display: block; margin-top: 10px;
+  fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+}
+svg text, svg tspan { stroke: none; }
+.p { fill: var(--bg); }
+.k { fill: var(--ink); }
+.t { stroke-width: 1.5; }
+.ns { stroke: none; }
+
+#knob { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform .5s ease; }
+.busy #knob { transform: rotate(85deg); }
+#led { transition: fill .2s; }
+.busy #led { fill: var(--ink); animation: blink .7s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+#oracle { font-family: var(--font-hand); fill: var(--bg); opacity: 0; filter: blur(4px); transition: opacity 1.4s ease, filter 1.4s ease; }
+#oracle.show { opacity: 1; filter: blur(0); }
+#hint { font-family: var(--font-hand); font-size: 18px; fill: var(--sub); transition: opacity .3s; }
+#hint.gone { opacity: 0; }
+
+#steam { opacity: 0; transition: opacity .6s; }
+#steam.on { opacity: 1; }
+#steam path { stroke-width: 2.2; opacity: 0; animation: wisp 2.8s ease-in-out infinite; }
+#steam path:nth-child(2) { animation-delay: .9s; }
+#steam path:nth-child(3) { animation-delay: 1.7s; }
+@keyframes wisp {
+  0% { transform: translateY(5px); opacity: 0; }
+  30% { opacity: .7; }
+  100% { transform: translateY(-9px); opacity: 0; }
+}
+
+button#pull {
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2.5px solid var(--ink);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 8px 30px 6px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: background .15s, color .15s, transform .1s;
+}
+button#pull:hover { background: var(--ink); color: var(--bg); }
+button#pull:active { transform: translateY(2px); }
+button#pull:focus-visible { outline: 2.5px dashed var(--ink); outline-offset: 5px; }
+button#pull:disabled { cursor: default; opacity: .7; }
+button#pull:disabled:hover { background: var(--bg); color: var(--ink); }
+.foot { margin: 16px 0 0; font-size: 1.1rem; color: var(--sub); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  #steam path { animation: none; opacity: .5; }
+  #oracle { transition: opacity .3s; filter: none; }
+  .busy #led { animation: none; }
+  #knob { transition: none; }
+}
+</style>
+
+</head>
+<body>
+<main>
+  <h1>the espresso oracle</h1>
+  <p class="sub">think of a question, then pull a shot</p>
+
+  <svg id="stage" viewBox="0 0 400 560" role="img" aria-label="Pen drawing of an espresso machine pouring coffee into a mug">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="4" style="stroke:var(--ink);stroke-width:1.3"/>
+      </pattern>
+      <clipPath id="mugClip">
+        <path d="M128 352 H272 V442 Q272 474 240 474 H160 Q128 474 128 442 Z"/>
+      </clipPath>
+    </defs>
+
+    <!-- ground -->
+    <path class="t" d="M30 532 h40 M84 537 h70 M176 533 h28 M226 537 h60 M300 533 h44 M120 548 h30 M200 547 h50 M270 549 h26"/>
+
+    <!-- machine -->
+    <g filter="url(#rough)">
+      <!-- water tank -->
+      <path d="M44 96 V84 Q44 80 48 80 H82 Q86 80 86 84 V96"/>
+      <rect class="p" x="38" y="96" width="54" height="368" rx="3"/>
+      <rect x="38" y="96" width="10" height="368" fill="url(#hatch)" stroke="none"/>
+      <!-- tray, feet -->
+      <rect class="k" x="84" y="512" width="20" height="9" rx="3"/>
+      <rect class="k" x="304" y="512" width="20" height="9" rx="3"/>
+      <path class="p" d="M72 484 H336 L342 512 H66 Z"/>
+      <path class="t" d="M170 498 H230"/>
+      <path class="p" d="M92 464 H316 L336 484 H72 Z"/>
+      <path class="t" d="M86 470 H322 M80 476 H328" stroke-dasharray="10 6"/>
+      <!-- body walls -->
+      <path d="M92 124 V464 M316 124 V464"/>
+      <path class="t" d="M306 130 V464"/>
+      <!-- control panel -->
+      <rect class="p" x="92" y="56" width="224" height="68" rx="3"/>
+      <path class="t" d="M98 129 H310"/>
+      <rect class="p" x="86" y="46" width="236" height="10" rx="2"/>
+      <rect x="316" y="80" width="14" height="22" rx="4" fill="url(#hatch)"/>
+      <circle class="p" cx="130" cy="92" r="14"/>
+      <path class="t" d="M130 76 v-3 M114 92 h-3 M146 92 h3"/>
+      <circle class="p t" cx="190" cy="80" r="2.6"/>
+      <circle id="led" class="p t" cx="207" cy="80" r="2.6"/>
+      <circle class="p t" cx="224" cy="80" r="2.6"/>
+      <path class="t" d="M185 92 h10 M202 92 h10 M219 92 h10"/>
+      <!-- cup on top -->
+      <path class="p" d="M150 18 H196 V40 Q196 46 190 46 H156 Q150 46 150 40 Z"/>
+      <path d="M196 24 H202 Q210 24 210 32 Q210 40 202 40 H196"/>
+      <!-- steam wand -->
+      <path d="M114 129 V300 M121 129 V300"/>
+      <rect x="109" y="298" width="17" height="26" rx="5" fill="url(#hatch)"/>
+      <!-- group head -->
+      <rect class="p" x="158" y="129" width="84" height="20" rx="3"/>
+      <path class="t" d="M168 131 v16 M178 131 v16 M188 131 v16 M198 131 v16 M208 131 v16 M218 131 v16 M228 131 v16"/>
+      <path d="M168 149 H232 L224 171 H176 Z" fill="url(#hatch)"/>
+      <rect class="p" x="192" y="171" width="16" height="14" rx="2"/>
+      <path class="k" d="M232 157 H322 Q338 157 338 169 Q338 181 322 181 H232 Z"/>
+      <path d="M262 159 v20 M276 159 v20 M290 159 v20 M304 159 v20" style="stroke:var(--bg);stroke-width:1.6"/>
+    </g>
+
+    <!-- right dial / button -->
+    <g id="knob">
+      <circle class="p" cx="278" cy="92" r="14" style="filter:url(#rough)"/>
+      <path d="M278 92 V81"/>
+    </g>
+    <!-- pressure gauge needle -->
+    <line id="needle" x1="130" y1="92" x2="130" y2="83" transform="rotate(-50 130 92)"/>
+    <circle class="k" cx="130" cy="92" r="2" stroke="none"/>
+
+    <!-- mug -->
+    <g filter="url(#rough)">
+      <path d="M272 372 H288 Q304 372 304 392 Q304 412 288 412 H272"/>
+      <path class="t" d="M272 380 H286 Q296 380 296 392 Q296 404 286 404 H272"/>
+    </g>
+    <path class="p ns" d="M128 352 H272 V442 Q272 474 240 474 H160 Q128 474 128 442 Z"/>
+    <g clip-path="url(#mugClip)">
+      <rect id="coffee" class="k ns" x="120" y="478" width="160" height="0"/>
+      <rect id="crema" class="p ns" x="120" y="478" width="160" height="0" opacity=".5"/>
+      <text id="oracle" x="200" y="428" text-anchor="middle" font-size="22"></text>
+      <text id="hint" x="200" y="416" text-anchor="middle"><tspan x="200">ask away,</tspan><tspan x="200" dy="22">press the button</tspan></text>
+    </g>
+    <g filter="url(#rough)">
+      <path d="M128 352 H272 V442 Q272 474 240 474 H160 Q128 474 128 442 Z"/>
+      <path class="t" d="M130 358 H270"/>
+    </g>
+
+    <!-- coffee stream -->
+    <rect id="stream" class="k ns" x="197.5" y="188" width="5" height="0" rx="2.5" style="visibility:hidden"/>
+
+    <g id="steam">
+      <path d="M165 344 q-7 -7 0 -14 q7 -7 0 -14"/>
+      <path d="M200 344 q-7 -6 0 -12"/>
+      <path d="M235 344 q-7 -7 0 -14 q7 -7 0 -14"/>
+    </g>
+  </svg>
+
+  <button id="pull" type="button">pull a shot</button>
+  <p class="foot">the machine is never wrong, only damp</p>
+  <p id="live" class="sr" aria-live="polite"></p>
+</main>
+
+<script>
+(function () {
+  var Q = [
+    "first coffee, then the rest of the day",
+    "today is a good day to sit by a window",
+    "a small pause is also progress",
+    "someone is thinking of you warmly",
+    "the soft option is allowed",
+    "you do not have to finish everything",
+    "a warm cup holds more than coffee",
+    "say yes to the slow walk",
+    "a message you send today will be welcome",
+    "rain is the best excuse to stay in",
+    "your pace is the right pace",
+    "a biscuit would not hurt",
+    "the answer arrives after the second sip",
+    "be kind to the version of you from Monday",
+    "call the person you keep meaning to call",
+    "wear the cozy sweater",
+    "something small and good is on its way",
+    "you may start again after lunch",
+    "the day is shorter than your list",
+    "open the window for one minute",
+    "a friend is closer than you think",
+    "drink it while it is warm",
+    "nothing urgent survives a nap",
+    "tonight, soup",
+    "you already did the hard part",
+    "let the kettle do the worrying",
+    "pet the nearest animal",
+    "the good news is still brewing",
+    "leave the dishes, read the chapter",
+    "enough is a lovely amount"
+  ];
+  var EMPTY = 478, FULL = 372, SPOUT = 188;
+  var $ = function (id) { return document.getElementById(id); };
+  var svg = $('stage'), btn = $('pull'), coffee = $('coffee'), crema = $('crema'), stream = $('stream'),
+      needle = $('needle'), oracle = $('oracle'), hint = $('hint'), steam = $('steam'), live = $('live');
+  var speed = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.4 : 1;
+  var level = EMPTY, busy = false, last = -1;
+
+  function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function run(ms, fn) {
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      (function f(t) {
+        var k = Math.min(1, (t - t0) / ms);
+        fn(k);
+        if (k < 1) requestAnimationFrame(f); else res();
+      })(t0);
+    });
+  }
+  function setSurface(s) {
+    level = s;
+    coffee.setAttribute('y', s);
+    coffee.setAttribute('height', Math.max(0, 480 - s));
+    crema.setAttribute('y', s);
+    crema.setAttribute('height', s >= 474 ? 0 : 2.5);
+  }
+  function setStream(top, bot) {
+    stream.setAttribute('y', top);
+    stream.setAttribute('height', Math.max(0, bot - top));
+  }
+  function setNeedle(a) { needle.setAttribute('transform', 'rotate(' + a + ' 130 92)'); }
+
+  function wrap(s, max) {
+    var words = s.split(' '), lines = [], cur = '';
+    words.forEach(function (w) {
+      if (cur && (cur + ' ' + w).length > max) { lines.push(cur); cur = w; }
+      else cur = cur ? cur + ' ' + w : w;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function setText(s) {
+    var size = 22, lines = wrap(s, 13);
+    if (lines.length > 4) { size = 18; lines = wrap(s, 16); }
+    var lh = size + 4;
+    oracle.setAttribute('font-size', size);
+    while (oracle.firstChild) oracle.removeChild(oracle.firstChild);
+    var y0 = 424 - ((lines.length - 1) * lh) / 2 + size * 0.3;
+    lines.forEach(function (ln, i) {
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      t.setAttribute('x', 200);
+      t.setAttribute('y', y0 + i * lh);
+      t.textContent = ln;
+      oracle.appendChild(t);
+    });
+  }
+
+  async function pull() {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = 'pouring...';
+    svg.classList.add('busy');
+    oracle.classList.remove('show');
+    steam.classList.remove('on');
+    hint.classList.add('gone');
+
+    if (level < EMPTY) {
+      var from = level;
+      await run(550 * speed, function (k) { setSurface(from + (EMPTY - from) * ease(k)); });
+    }
+    var i;
+    do { i = Math.floor(Math.random() * Q.length); } while (i === last);
+    last = i;
+    setText(Q[i]);
+
+    stream.style.visibility = 'visible';
+    await run(450 * speed, function (k) { setStream(SPOUT, SPOUT + (EMPTY - SPOUT) * ease(k)); });
+    await run(3800 * speed, function (k) {
+      var e = ease(k), s = EMPTY - (EMPTY - FULL) * e;
+      setSurface(s);
+      setStream(SPOUT, s);
+      setNeedle(-50 + 90 * e);
+    });
+    await run(400 * speed, function (k) { setStream(SPOUT + (FULL - SPOUT) * k, FULL); });
+    stream.style.visibility = 'hidden';
+    setNeedle(-20);
+
+    oracle.classList.add('show');
+    steam.classList.add('on');
+    live.textContent = Q[i];
+    svg.classList.remove('busy');
+    btn.textContent = 'pull another shot';
+    btn.disabled = false;
+    busy = false;
+  }
+
+  btn.addEventListener('click', pull);
+  $('knob').addEventListener('click', pull);
+})();
+</script>
+</body>
+</html>
